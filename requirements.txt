@@ -1,3 +1,6 @@
-from google.colab import files
-files.download("app.py")
-files.download("requirements.txt")
+fastapi==0.115.0
+uvicorn==0.30.6
+joblib==1.4.2
+scikit-learn==1.5.2
+pydantic==2.9.2
+
