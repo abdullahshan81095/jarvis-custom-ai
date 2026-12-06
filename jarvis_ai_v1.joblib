@@ -1,0 +1,105 @@
+import joblib
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+
+# ১. ট্রেনিং ডেটাসেট (Lane Classification)
+training_data = [
+    # coding
+    ("Write a python function to reverse a string", "coding"),
+    ("Fix this javascript bug in my server.js", "coding"),
+    ("HTML CSS button design kore daw", "coding"),
+    ("SQL query likhe daw user table er jonno", "coding"),
+    ("Debug my node js api endpoint", "coding"),
+    ("Akta python script likhe daw file read korar", "coding"),
+    ("Code edit kore daw amr app er jonno", "coding"),
+    ("Api error asche solve kore daw", "coding"),
+
+    # image
+    ("Ekta cyberpunk city rain er chobi banao", "image"),
+    ("Generate an anime wallpaper of a shadow warrior", "image"),
+    ("Draw a futuristic robot standing on a cliff", "image"),
+    ("Chobi banaw ekta sundor paharer", "image"),
+    ("Create an image of a neon car at night", "image"),
+    ("Ekta anime chobi akao raater akasher", "image"),
+    ("Image generate koro ekta dark castle er", "image"),
+
+    # search
+    ("Ajker news ki Bangladesh a", "search"),
+    ("Search latest updates about AI models", "search"),
+    ("Find information about exam routine", "search"),
+    ("Khuje dekho ajke weather kemon", "search"),
+    ("Who won the match yesterday", "search"),
+    ("Ajker khobor ki bolto", "search"),
+
+    # chat
+    ("Hi Jarvis kemon acho", "chat"),
+    ("Ajke mon valo nei kichu bolona", "chat"),
+    ("Tell me a funny joke", "chat"),
+    ("Amake ekta valo poramorsho daw", "chat"),
+    ("Good morning Jarvis", "chat"),
+    ("Jarvis tumi amar sathe kotha bolo", "chat"),
+    ("Assalamu alaikum Jarvis", "chat"),
+]
+
+# ২. চেনা মেসেজের সরাসরি উত্তর (Direct Local Replies)
+direct_replies = {
+    "assalamu alaikum": "ওয়ালাইকুম আসসালাম! বলো, আজ কী নিয়ে কাজ শুরু করবো?",
+    "hi": "হ্যালো! আমি JARVIS—তোমার কাজের জন্য একদম রেডি।",
+    "kemon acho": "আলহামদুলিল্লাহ, একদম ফিট! তোমার কাজ কীভাবে সাহায্য করতে পারি বলো।",
+    "tumi ke": "আমি JARVIS—তোমার নিজস্ব অ্যাসিস্ট্যান্ট, কোডার আর ক্রিয়েটিভ পার্টনার।",
+}
+
+texts = [item[0] for item in training_data]
+labels = [item[1] for item in training_data]
+
+model = make_pipeline(
+    TfidfVectorizer(lowercase=True, ngram_range=(1, 2)),
+    LogisticRegression(max_iter=1000)
+)
+model.fit(texts, labels)
+
+bundle = {
+    "model": model,
+    "direct_replies": direct_replies
+}
+joblib.dump(bundle, "jarvis_ai_v1.joblib")
+print("Saved jarvis_ai_v1.joblib successfully!")
+
+def jarvis_local_brain(text, threshold=0.35):
+    clean = text.strip().lower()
+    for key, reply in direct_replies.items():
+        if key in clean and len(clean) <= 35:
+            return {
+                "source": "local_direct",
+                "lane": "chat",
+                "confidence": 100.0,
+                "reply": reply
+            }
+
+    pred = model.predict([text])[0]
+    conf = max(model.predict_proba([text])[0]) * 100
+    if conf < threshold * 100:
+        return {
+            "source": "fallback_needed",
+            "lane": "chat",
+            "confidence": round(conf, 2),
+            "reply": None
+        }
+    return {
+        "source": "ml_lane",
+        "lane": pred,
+        "confidence": round(conf, 2),
+        "reply": None
+    }
+
+samples = [
+    "Assalamu alaikum Jarvis",
+    "server.js e akta bug fix kore daw",
+    "Ekta anime chobi banao shadow er",
+    "Ajker khobor ki",
+    "Kichu akta random kotha bolo"
+]
+
+for s in samples:
+    print(s, "=>", jarvis_local_brain(s))
